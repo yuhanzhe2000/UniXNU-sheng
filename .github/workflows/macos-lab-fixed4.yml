@@ -230,7 +230,7 @@ jobs:
                   print("patched", p)
               else:
                   raise SystemExit("whitelist pattern not found in " + str(p))
-          PY
+            PY
       - name: Prepare installation
         working-directory: UniXNU
         env:
@@ -239,6 +239,22 @@ jobs:
         run: |
           ./unixnu defconfig "$DEFCONFIG" -D ../device --os macos-27
           ./unixnu fetch --os macos-27
+          if [ "$DEFCONFIG" = "sheng_macos_4k_defconfig" ]; then
+            python3 - <<'PY'
+            from pathlib import Path
+            p = Path('../device/board.toml')
+            s = p.read_text()
+            old = '"macos-27.3-26C5035r" = "sheng_macos_defconfig"'
+            new = '"macos-27.3-26C5035r" = "sheng_macos_4k_defconfig"'
+            if new in s:
+            print('board.toml already maps macOS to 4k defconfig')
+            elif old in s:
+            p.write_text(s.replace(old, new, 1))
+            print('board.toml macOS defconfig -> sheng_macos_4k_defconfig')
+            else:
+            raise SystemExit('board.toml macOS defconfig mapping not found')
+            PY
+          fi
           if [ '${{ inputs.root_storage }}' = true ]; then
             python3 ../device/scripts/prepare-macos-install.py
           else
@@ -271,7 +287,7 @@ jobs:
               name = window['name']
               objects += ['--object', f'{name}.vroot={ctx.tree}/build/verified-root-{name}/hashes.bin']
           subprocess.run(['./unixnu', 'build', 'userdata', '--os', 'macos-27', *objects], check=True)
-          PY
+            PY
 
       - name: Stage device artifacts
         env:
